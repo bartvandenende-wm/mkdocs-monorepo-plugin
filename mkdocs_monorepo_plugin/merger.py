@@ -62,7 +62,15 @@ class Merger:
                 dest_dir = os.path.join(self.temp_docs_dir.name, *split_alias)
 
             if os.path.exists(source_dir):
-                copytree(source_dir, dest_dir, symlinks=True, dirs_exist_ok=True)
+                # The destination can already be a symlink to this very source,
+                # e.g. when the root docs dir symlinks a sub-site's docs into
+                # place and `symlinks=True` preserved that link above. Copying
+                # would then copy every file onto itself (shutil.Error: "are the
+                # same file"), so there is nothing left to merge.
+                if not (
+                    os.path.exists(dest_dir) and os.path.samefile(source_dir, dest_dir)
+                ):
+                    copytree(source_dir, dest_dir, symlinks=True, dirs_exist_ok=True)
                 for file_abs_path in Path(source_dir).rglob("*.md"):
                     file_abs_path = str(file_abs_path)  # python 3.5 compatibility
                     if os.path.isfile(file_abs_path):
